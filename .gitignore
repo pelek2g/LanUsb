@@ -6,6 +6,7 @@
 *.old
 *.bak
 publish/
+release_assets/
 site/
 .dotnet_tmp/
 .nuget_tmp/
