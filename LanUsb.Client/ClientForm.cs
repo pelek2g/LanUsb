@@ -40,6 +40,7 @@ public sealed class ClientForm : Form
     private readonly TextBox _txtManualIp = new();
     private readonly ModernButton _btnAddServer = new();
     private readonly ModernButton _btnRemoveServer = new();
+    private readonly ModernButton _btnScanLan = new();
 
     // Private Network Requirement Alert Panel
     private readonly Panel _pnlPrivateNetwork = new();
@@ -202,17 +203,25 @@ public sealed class ClientForm : Form
         _btnRemoveServer.Font = UITheme.SmallFont;
         _btnRemoveServer.Click += (_, _) => RemoveSelectedManualServer();
 
+        _btnScanLan.Text = "🔍 Skanuj sieć LAN";
+        _btnScanLan.Size = new Size(135, 26);
+        _btnScanLan.Location = new Point(488, 53);
+        _btnScanLan.NormalColor = UITheme.Indigo;
+        _btnScanLan.HoverColor = UITheme.IndigoDark;
+        _btnScanLan.Font = UITheme.SmallBoldFont;
+        _btnScanLan.Click += async (_, _) => await ScanLocalSubnetAsync();
+
         _lblDetectedSummary.Text = "Oczekiwanie na serwery w sieci LAN...";
         _lblDetectedSummary.Font = UITheme.SmallFont;
         _lblDetectedSummary.ForeColor = UITheme.TextSecondary;
         _lblDetectedSummary.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _lblDetectedSummary.AutoSize = true;
-        _lblDetectedSummary.Location = new Point(620, 26);
+        _lblDetectedSummary.Location = new Point(640, 26);
 
         _pnlHeader.Controls.AddRange(new Control[]
         {
             _lblBrand, lblSub, _lblDriverBadge, lblManual, _txtManualIp,
-            _btnAddServer, _btnRemoveServer, _lblDetectedSummary
+            _btnAddServer, _btnRemoveServer, _btnScanLan, _lblDetectedSummary
         });
 
         // 2. PRIVATE NETWORK REQUIREMENT ALERT
@@ -585,53 +594,81 @@ public sealed class ClientForm : Form
 
     private async Task ListenUdpBeaconsAsync(CancellationToken ct)
     {
-        using var udp = new UdpClient();
-        udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-        udp.Client.Bind(new IPEndPoint(IPAddress.Any, LanUsbConstants.DiscoveryUdpPort));
-
         while (!ct.IsCancellationRequested)
         {
+            UdpClient? udp = null;
             try
             {
-                var result = await udp.ReceiveAsync(ct);
-                var json = Encoding.UTF8.GetString(result.Buffer);
-                var beacon = JsonSerializer.Deserialize<ServerBeacon>(json, NetworkHelper.JsonOptions);
-                if (beacon == null || beacon.Magic != LanUsbConstants.ProtocolMagic)
-                    continue;
+                udp = new UdpClient();
+                try { udp.Client.ExclusiveAddressUse = false; } catch { }
+                udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+                udp.EnableBroadcast = true;
+                udp.Client.Bind(new IPEndPoint(IPAddress.Any, LanUsbConstants.DiscoveryUdpPort));
+                Log($"[Sieć] Nasłuchiwanie rozgłoszeń serwerów LAN na porcie UDP {LanUsbConstants.DiscoveryUdpPort} aktywne.");
 
-                var remoteIp = result.RemoteEndPoint.Address.ToString();
-                var key = string.IsNullOrWhiteSpace(beacon.ServerId) ? remoteIp : beacon.ServerId;
+                while (!ct.IsCancellationRequested)
+                {
+                    try
+                    {
+                        var result = await udp.ReceiveAsync(ct);
+                        var json = Encoding.UTF8.GetString(result.Buffer);
+                        var beacon = JsonSerializer.Deserialize<ServerBeacon>(json, NetworkHelper.JsonOptions);
+                        if (beacon == null || beacon.Magic != LanUsbConstants.ProtocolMagic)
+                            continue;
 
-                _servers.AddOrUpdate(
-                    key,
-                    _ => new DiscoveredServer
+                        var remoteIp = result.RemoteEndPoint.Address.ToString();
+                        var key = string.IsNullOrWhiteSpace(beacon.ServerId) ? remoteIp : beacon.ServerId;
+
+                        _servers.AddOrUpdate(
+                            key,
+                            _ => new DiscoveredServer
+                            {
+                                Key = key,
+                                HostName = beacon.HostName,
+                                PrimaryIp = remoteIp,
+                                AllowRemoteBind = beacon.AllowRemoteBind,
+                                ControlPort = beacon.ControlPort,
+                                Devices = beacon.Devices,
+                                LastSeenUtc = DateTime.UtcNow
+                            },
+                            (_, existing) =>
+                            {
+                                existing.HostName = beacon.HostName;
+                                existing.PrimaryIp = remoteIp;
+                                existing.AllowRemoteBind = beacon.AllowRemoteBind;
+                                existing.ControlPort = beacon.ControlPort;
+                                existing.Devices = beacon.Devices;
+                                existing.LastSeenUtc = DateTime.UtcNow;
+                                return existing;
+                            });
+
+                        if (!IsDisposed)
+                        {
+                            try { BeginInvoke(UpdateUi); } catch { }
+                        }
+                    }
+                    catch (OperationCanceledException)
                     {
-                        Key = key,
-                        HostName = beacon.HostName,
-                        PrimaryIp = remoteIp,
-                        AllowRemoteBind = beacon.AllowRemoteBind,
-                        ControlPort = beacon.ControlPort,
-                        Devices = beacon.Devices,
-                        LastSeenUtc = DateTime.UtcNow
-                    },
-                    (_, existing) =>
+                        break;
+                    }
+                    catch
                     {
-                        existing.HostName = beacon.HostName;
-                        existing.PrimaryIp = remoteIp;
-                        existing.AllowRemoteBind = beacon.AllowRemoteBind;
-                        existing.ControlPort = beacon.ControlPort;
-                        existing.Devices = beacon.Devices;
-                        existing.LastSeenUtc = DateTime.UtcNow;
-                        return existing;
-                    });
+                        // Ignore malformed UDP packets
+                    }
+                }
             }
             catch (OperationCanceledException)
             {
                 break;
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore malformed UDP packets
+                Log($"[Ostrzeżenie UDP] Port {LanUsbConstants.DiscoveryUdpPort} zajęty lub zablokowany: {ex.Message}. Ponowna próba za 5 sek...");
+                try { await Task.Delay(5000, ct); } catch { break; }
+            }
+            finally
+            {
+                try { udp?.Dispose(); } catch { }
             }
         }
     }
@@ -925,7 +962,8 @@ public sealed class ClientForm : Form
 
         Log($"Podłączanie urządzenia: {tag.Device.Description} ({tag.Server.PrimaryIp} / {tag.Device.BusId})...");
         var res = await UsbipClientCli.AttachAsync(tag.Server.PrimaryIp, tag.Device.BusId, _cts.Token);
-        Log(res.Success
+        bool isAttached = res.Success || res.CombinedOutput.Contains("attached to port", StringComparison.OrdinalIgnoreCase);
+        Log(isAttached
             ? $"OK: Urządzenie {tag.Device.Description} zostało pomyślnie zamontowane w systemie Windows!"
             : $"Błąd attach: {res.CombinedOutput}");
 
@@ -945,7 +983,8 @@ public sealed class ClientForm : Form
 
         Log($"Odłączanie portu {tag.AttachedPort.Port} ({tag.Device.Description})...");
         var res = await UsbipClientCli.DetachAsync(tag.AttachedPort.Port, _cts.Token);
-        Log(res.Success
+        bool isDetached = res.Success || res.CombinedOutput.Contains("detached", StringComparison.OrdinalIgnoreCase);
+        Log(isDetached
             ? $"OK: Odłączono wirtualny port {tag.AttachedPort.Port}."
             : $"Błąd detach: {res.CombinedOutput}");
 
@@ -1000,6 +1039,86 @@ public sealed class ClientForm : Form
             _servers.TryRemove("manual:" + tag.Server.PrimaryIp, out _);
             Log($"Usunięto ręczny serwer: {tag.Server.PrimaryIp}");
             UpdateUi();
+        }
+    }
+
+    private async Task ScanLocalSubnetAsync()
+    {
+        _btnScanLan.Enabled = false;
+        _btnScanLan.Text = "Skanowanie...";
+        Log("[Skaner LAN] Szybkie przeszukiwanie lokalnej podsieci w poszukiwaniu aktywnych serwerów USB...");
+
+        var localIps = NetworkHelper.GetLocalLanIPv4Addresses();
+        var subnets = new HashSet<string>();
+        foreach (var ip in localIps)
+        {
+            var parts = ip.Split('.');
+            if (parts.Length == 4)
+            {
+                subnets.Add($"{parts[0]}.{parts[1]}.{parts[2]}");
+            }
+        }
+
+        if (subnets.Count == 0)
+        {
+            subnets.Add("192.168.1");
+            subnets.Add("192.168.0");
+        }
+
+        int foundCount = 0;
+        foreach (var sub in subnets)
+        {
+            Log($"[Skaner LAN] Skanowanie podsieci {sub}.1-254 (porty {LanUsbConstants.ControlTcpPort} / {LanUsbConstants.UsbipTcpPort})...");
+            var candidates = Enumerable.Range(1, 254).Select(i => $"{sub}.{i}").ToList();
+
+            try
+            {
+                await Parallel.ForEachAsync(candidates, new ParallelOptions { MaxDegreeOfParallelism = 40, CancellationToken = _cts.Token }, async (candidateIp, ct) =>
+                {
+                    bool isOpen = await IsPortOpenAsync(candidateIp, LanUsbConstants.ControlTcpPort, 250, ct) ||
+                                  await IsPortOpenAsync(candidateIp, LanUsbConstants.UsbipTcpPort, 250, ct);
+
+                    if (isOpen)
+                    {
+                        Interlocked.Increment(ref foundCount);
+                        Log($"[Skaner LAN] Znaleziono serwer USB: {candidateIp}!");
+                        if (!_settings.ManualServers.Contains(candidateIp, StringComparer.OrdinalIgnoreCase))
+                        {
+                            _settings.ManualServers.Add(candidateIp);
+                        }
+                    }
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                Log($"[Skaner LAN] Błąd skanowania: {ex.Message}");
+            }
+        }
+
+        _settings.Save();
+        Log($"[Skaner LAN] Zakończono skanowanie. Znaleziono serwerów: {foundCount}.");
+        _btnScanLan.Enabled = true;
+        _btnScanLan.Text = "🔍 Skanuj sieć LAN";
+        await RefreshLoopTickAsync();
+    }
+
+    private static async Task<bool> IsPortOpenAsync(string host, int port, int timeoutMs, CancellationToken ct)
+    {
+        try
+        {
+            using var client = new TcpClient();
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(timeoutMs);
+            await client.ConnectAsync(host, port, cts.Token).ConfigureAwait(false);
+            return true;
+        }
+        catch
+        {
+            return false;
         }
     }
 

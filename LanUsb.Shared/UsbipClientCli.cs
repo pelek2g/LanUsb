@@ -13,16 +13,23 @@ public static class UsbipClientCli
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static readonly Regex RemoteBusRowRegex = new(
-        @"^\s*(\d+-\d+(?:\.\d+)*):\s*(.+?)\s*\(([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\)\s*$",
+        @"^\s*(\d+-\d+(?:\.\d+)*)\s*:\s*(.+?)\s*\(([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\)\s*$",
         RegexOptions.Compiled);
 
-    public static string? FindUsbipPath() =>
-        ProcessRunner.FindExecutable(
+    public static string? FindUsbipPath()
+    {
+        var baseDir = AppContext.BaseDirectory;
+        return ProcessRunner.FindExecutable(
             "usbip.exe",
+            Path.Combine(baseDir, "usbip.exe"),
+            Path.Combine(baseDir, "tools", "usbip.exe"),
+            @"C:\Program Files\USBip\usbip.exe",
             @"C:\Program Files\usbip-win2\usbip.exe",
             @"C:\Program Files\usbip-win\usbip.exe",
             @"C:\Program Files\usbip\usbip.exe",
+            @"C:\Program Files (x86)\USBip\usbip.exe",
             @"C:\usbip\usbip.exe");
+    }
 
     public static async Task<CommandResult> AttachAsync(string host, string busId, CancellationToken ct = default)
     {

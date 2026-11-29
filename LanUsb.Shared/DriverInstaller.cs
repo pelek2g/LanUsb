@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace LanUsb.Shared;
@@ -37,11 +38,16 @@ public static class DriverInstaller
         progress?.Invoke("[2/2] Pobieranie najnowszego instalatora usbip-win2 bezpośrednio z GitHub...");
         try
         {
+            var isArm = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+            var archKeyword = isArm ? "arm64" : "x64";
+
             var (dlOk, filePath, dlMsg) = await DownloadGitHubReleaseAssetAsync(
                 "vadimgrn",
                 "usbip-win2",
-                name => name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase) ||
-                        name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase),
+                name => (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
+                         name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase)) &&
+                        (name.Contains(archKeyword, StringComparison.OrdinalIgnoreCase) ||
+                         (!isArm && !name.Contains("arm", StringComparison.OrdinalIgnoreCase))),
                 progress,
                 ct).ConfigureAwait(false);
 

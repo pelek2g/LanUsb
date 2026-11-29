@@ -38,6 +38,7 @@ public static class UITheme
     public static readonly Color RedBg = Color.FromArgb(127, 29, 29);
     
     public static readonly Color Indigo = Color.FromArgb(99, 102, 241);      // Indigo #6366F1
+    public static readonly Color IndigoDark = Color.FromArgb(79, 70, 229);
     public static readonly Color SlateButton = Color.FromArgb(38, 48, 70);
     public static readonly Color SlateButtonHover = Color.FromArgb(48, 60, 88);
 
