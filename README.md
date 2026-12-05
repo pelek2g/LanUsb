@@ -68,6 +68,13 @@ W obu aplikacjach znajduje się bezpośredni przycisk **⬇️ Pobierz sterownik
    ./lanusb-client
    ```
 
+#### 🎛️ Stream Deck na Linuxie (OpenDeck)
+Elgato nie udostępnia oficjalnego oprogramowania Stream Deck na Linuxa. Aby korzystać ze Stream Decka po podłączeniu go przez **LanUsb**:
+1. Podłącz Stream Decka w aplikacji **LanUsb Client** (**🚀 Podłącz**).
+2. Pobierz darmowy program **OpenDeck** z GitHuba: [https://github.com/nekename/OpenDeck/releases](https://github.com/nekename/OpenDeck/releases) (dla Linux Mint / Ubuntu wybierz paczkę `.deb`).
+3. Zainstaluj `.deb` klikając dwukrotnie plik (lub `sudo apt install ./OpenDeck_*.deb`).
+4. Uruchom **OpenDeck**, wybierz swój Stream Deck i skonfiguruj akcje / wtyczki (np. OBS Studio).
+
 ---
 
 ## Porty sieciowe (Firewall Windows)
