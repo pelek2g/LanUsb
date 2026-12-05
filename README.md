@@ -45,6 +45,15 @@ W obu aplikacjach znajduje się bezpośredni przycisk **⬇️ Pobierz sterownik
 > [!NOTE]
 > Wersja dla Linuxa to **wczesna beta (tylko Klient)** — wspiera **Linux Mint** (w tym LMDE), Ubuntu, Debian, Arch, Fedora i SteamOS. Łączy się z serwerem `LanUsb.Server` działającym na Windowsie.
 
+#### Opcja A: Instalator `.deb` (Linux Mint Software Manager / GDebi / Ubuntu / Debian)
+1. Pobierz plik `lanusb-client_1.0.2-beta_amd64.deb` z zakładki **Releases** (Pre-release).
+2. Kliknij dwukrotnie pobrany plik (otworzy się **GDebi / Menedżer Oprogramowania**) i kliknij **Zainstaluj** — lub uruchom w terminalu:
+   ```bash
+   sudo apt install ./lanusb-client_1.0.2-beta_amd64.deb
+   ```
+3. Po instalacji aplikacja pojawi się w menu systemowym jako **LanUsb Client (Beta)** lub uruchom ją z terminala: `sudo lanusb-client`.
+
+#### Opcja B: Paczka `.tar.gz` (inne dystrybucje: Arch, Fedora, SteamOS)
 1. Pobierz paczkę `LanUsb-Client-Linux-x64-v1.0.2-beta.tar.gz` z zakładki **Releases** (Pre-release) i rozpakuj ją:
    ```bash
    tar -xzf LanUsb-Client-Linux-x64-v1.0.2-beta.tar.gz

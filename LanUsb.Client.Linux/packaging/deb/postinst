@@ -1,0 +1,28 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+  configure)
+    KVER="$(uname -r)"
+    # Załaduj moduł jądra vhci-hcd jeśli dostępny
+    modprobe vhci-hcd 2>/dev/null || true
+
+    # Automatyczne ładowanie vhci-hcd przy starcie systemu
+    mkdir -p /etc/modules-load.d
+    echo "vhci-hcd" > /etc/modules-load.d/lanusb.conf
+
+    # Jeśli UFW jest aktywne (np. Linux Mint), otwórz port odkrywania UDP 32400
+    if command -v ufw >/dev/null 2>&1; then
+      if ufw status 2>/dev/null | grep -q "Status: active"; then
+        ufw allow 32400/udp >/dev/null 2>&1 || true
+      fi
+    fi
+
+    # Odśwież bazę skrótów menu
+    if command -v update-desktop-database >/dev/null 2>&1; then
+      update-desktop-database -q /usr/share/applications || true
+    fi
+    ;;
+esac
+
+exit 0

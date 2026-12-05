@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=LanUsb Client (Beta)
+Comment=Darmowy klient USB-over-LAN (USB/IP) dla Linux Mint / Ubuntu / Debian
+Exec=sudo /usr/bin/lanusb-client
+Icon=lanusb
+Terminal=true
+Type=Application
+Categories=Network;System;Utility;
+Keywords=usb;usbip;lan;stream;virtualhere;

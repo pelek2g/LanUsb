@@ -1,0 +1,12 @@
+Package: lanusb-client
+Version: 1.0.2-beta1
+Section: net
+Priority: optional
+Architecture: amd64
+Maintainer: pelek2g <https://github.com/pelek2g/LanUsb>
+Depends: libc6, hwdata, linux-tools-generic | usbip
+Recommends: linux-tools-common
+Homepage: https://github.com/pelek2g/LanUsb
+Description: LanUsb Client - darmowy klient USB-over-LAN (USB/IP)
+ Wczesna beta klienta LanUsb dla systemu Linux (Linux Mint, Ubuntu, Debian).
+ Pozwala podlaczać zdalne urzadzenia USB udostepnione przez serwer LanUsb w sieci LAN.
