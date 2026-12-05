@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>lanusb-client</AssemblyName>
+    <RootNamespace>LanUsb.Client.Linux</RootNamespace>
+    <Version>1.0.1</Version>
+    <Authors>pelek2g</Authors>
+    <Description>LanUsb Linux Client - darmowy klient USB-over-LAN (USB/IP)</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\LanUsb.Shared\Models.cs" Link="Shared\Models.cs" />
+    <Compile Include="..\LanUsb.Shared\NetworkHelper.cs" Link="Shared\NetworkHelper.cs" />
+    <Compile Include="..\LanUsb.Shared\ProcessRunner.cs" Link="Shared\ProcessRunner.cs" />
+  </ItemGroup>
+
+</Project>

@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LanUsb.Server", "LanUsb.Ser
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LanUsb.Client", "LanUsb.Client\LanUsb.Client.csproj", "{C970B1D9-6CD4-4BD7-9FEC-8161FB318638}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LanUsb.Client.Linux", "LanUsb.Client.Linux\LanUsb.Client.Linux.csproj", "{2FFB045A-C5C9-4677-A3BF-985556237342}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,5 +32,9 @@ Global
 		{C970B1D9-6CD4-4BD7-9FEC-8161FB318638}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C970B1D9-6CD4-4BD7-9FEC-8161FB318638}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C970B1D9-6CD4-4BD7-9FEC-8161FB318638}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2FFB045A-C5C9-4677-A3BF-985556237342}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2FFB045A-C5C9-4677-A3BF-985556237342}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2FFB045A-C5C9-4677-A3BF-985556237342}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2FFB045A-C5C9-4677-A3BF-985556237342}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

@@ -32,14 +32,33 @@ W obu aplikacjach znajduje się bezpośredni przycisk **⬇️ Pobierz sterownik
 3. Upewnij się, że Twoja sieć w Windows to **Prywatna** (użyj przycisku w programie, jeśli trzeba).
 4. Zaznacz urządzenie na liście i kliknij **🟢 Udostępnij (Bind)** (lub podwójny klik na wierszu).
 
-### 2. Komputer do streamowania (Klient)
-1. Skopiuj na komputer do streamowania folder `LanUsb.Client\bin\Release\net8.0-windows\` (oraz opcjonalnie `Otworz-Porty-Firewall.bat`).
-2. Uruchom `LanUsb.Client.exe`.
+### 2. Komputer do streamowania (Klient — Windows)
+1. Pobierz `LanUsb.Client.exe` (Single-File) z zakładki Releases lub skompiluj projekt.
+2. Uruchom `LanUsb.Client.exe` (wymaga uprawnień Administratora).
 3. Jeśli sterownik nie jest jeszcze zainstalowany, kliknij **⬇️ Pobierz sterownik** (program sam pobierze i zainstaluje `usbip-win2`).
 4. Upewnij się, że sieć to **Prywatna**.
-5. Serwer w sieci LAN pojawi się automatycznie na liście w ciągu ~2 sekund (lub dodaj jego IP ręcznie w polu na górze).
+5. Serwer w sieci LAN pojawi się automatycznie na liście w ciągu ~2 sekund (lub użyj **🔍 Skanuj sieć LAN** / dodaj IP ręcznie).
 6. Kliknij dwukrotnie wybrane urządzenie lub wybierz je i kliknij **🚀 Podłącz (Attach)** — pojawi się w Windows tak, jakby było fizycznie wpięte do portu USB!
 7. Kliknij **⭐ Auto-łącz**, aby urządzenie łączyło się samoczynnie przy każdym włączeniu komputera lub restarcie serwera.
+
+### 3. Komputer do streamowania (Klient — Linux, Wczesna Beta)
+> [!NOTE]
+> Wersja dla Linuxa to **wczesna beta (tylko Klient)** — łączy się z serwerem `LanUsb.Server` działającym na Windowsie.
+
+1. Pobierz paczkę `LanUsb-Client-Linux-x64-v1.0.2-beta.tar.gz` z zakładki **Releases** (Pre-release) i rozpakuj ją:
+   ```bash
+   tar -xzf LanUsb-Client-Linux-x64-v1.0.2-beta.tar.gz
+   chmod +x install-linux.sh lanusb-client
+   ```
+2. Zainstaluj narzędzia `usbip` i załaduj moduł jądra `vhci-hcd`:
+   ```bash
+   sudo ./install-linux.sh
+   ```
+3. Uruchom interaktywnego klienta terminalowego (TUI):
+   ```bash
+   sudo ./lanusb-client
+   ```
+   Dostępne są również tryby CLI: `--list`, `--scan`, `--attach <IP> <BUSID>`, `--detach <PORT>`, `--daemon`.
 
 ---
 
@@ -69,3 +88,4 @@ dotnet build LanUsb.sln -c Release
 Pliki wykonywalne:
 - `LanUsb.Server\bin\Release\net8.0-windows\LanUsb.Server.exe`
 - `LanUsb.Client\bin\Release\net8.0-windows\LanUsb.Client.exe`
+- `LanUsb.Client.Linux\bin\Release\net8.0\lanusb-client` (Klient Linux — wczesna beta)
