@@ -19,7 +19,7 @@ public static class LinuxUsbipCli
 
     public static string? FindUsbipPath()
     {
-        return ProcessRunner.FindExecutable(
+        var standard = ProcessRunner.FindExecutable(
             "usbip",
             "/usr/sbin/usbip",
             "/usr/bin/usbip",
@@ -27,6 +27,30 @@ public static class LinuxUsbipCli
             "/bin/usbip",
             "/usr/local/sbin/usbip",
             "/usr/local/bin/usbip");
+
+        if (standard != null)
+            return standard;
+
+        return FindLinuxToolsFallbackUsbip();
+    }
+
+    private static string? FindLinuxToolsFallbackUsbip()
+    {
+        try
+        {
+            const string linuxToolsRoot = "/usr/lib/linux-tools";
+            if (!Directory.Exists(linuxToolsRoot))
+                return null;
+
+            return Directory.GetDirectories(linuxToolsRoot)
+                .OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase)
+                .Select(d => Path.Combine(d, "usbip"))
+                .FirstOrDefault(File.Exists);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public static bool IsVhciLoaded()
@@ -148,15 +172,29 @@ public static class LinuxUsbipCli
         return (true, null, devices);
     }
 
-    private static Task<CommandResult> RunPrivilegedAsync(
+    private static async Task<CommandResult> RunPrivilegedAsync(
         string fileName,
         string arguments,
         int timeoutMs,
         CancellationToken ct)
     {
-        if (Environment.IsPrivilegedProcess)
-            return ProcessRunner.RunAsync(fileName, arguments, timeoutMs, ct);
+        var res = Environment.IsPrivilegedProcess
+            ? await ProcessRunner.RunAsync(fileName, arguments, timeoutMs, ct).ConfigureAwait(false)
+            : await ProcessRunner.RunAsync("sudo", $"-n {fileName} {arguments}", timeoutMs, ct).ConfigureAwait(false);
 
-        return ProcessRunner.RunAsync("sudo", $"-n {fileName} {arguments}", timeoutMs, ct);
+        // Ubuntu / Linux Mint wrapper (/usr/bin/usbip) can fail if exact kernel version is missing in /usr/lib/linux-tools
+        if (!res.Success &&
+            res.CombinedOutput.Contains("not found for kernel", StringComparison.OrdinalIgnoreCase))
+        {
+            var fallback = FindLinuxToolsFallbackUsbip();
+            if (fallback != null && !string.Equals(fallback, fileName, StringComparison.Ordinal))
+            {
+                return Environment.IsPrivilegedProcess
+                    ? await ProcessRunner.RunAsync(fallback, arguments, timeoutMs, ct).ConfigureAwait(false)
+                    : await ProcessRunner.RunAsync("sudo", $"-n {fallback} {arguments}", timeoutMs, ct).ConfigureAwait(false);
+            }
+        }
+
+        return res;
     }
 }

@@ -43,7 +43,7 @@ W obu aplikacjach znajduje się bezpośredni przycisk **⬇️ Pobierz sterownik
 
 ### 3. Komputer do streamowania (Klient — Linux, Wczesna Beta)
 > [!NOTE]
-> Wersja dla Linuxa to **wczesna beta (tylko Klient)** — łączy się z serwerem `LanUsb.Server` działającym na Windowsie.
+> Wersja dla Linuxa to **wczesna beta (tylko Klient)** — wspiera **Linux Mint** (w tym LMDE), Ubuntu, Debian, Arch, Fedora i SteamOS. Łączy się z serwerem `LanUsb.Server` działającym na Windowsie.
 
 1. Pobierz paczkę `LanUsb-Client-Linux-x64-v1.0.2-beta.tar.gz` z zakładki **Releases** (Pre-release) i rozpakuj ją:
    ```bash
