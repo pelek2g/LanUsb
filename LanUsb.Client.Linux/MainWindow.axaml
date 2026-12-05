@@ -1,0 +1,114 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LanUsb.Client.Linux"
+        x:Class="LanUsb.Client.Linux.MainWindow"
+        Title="LanUsb Client — USB przez LAN (Linux)"
+        Width="980" Height="680"
+        MinWidth="820" MinHeight="560"
+        Background="#0F172A"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="16">
+
+    <!-- TOP HEADER & STATUS BAR -->
+    <Border Grid.Row="0" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="12" Padding="16,12" Margin="0,0,0,10">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="⚡ LanUsb Client" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC"/>
+            <Border Background="#10B98125" BorderBrush="#10B98160" BorderThickness="1" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
+              <TextBlock Text="Linux Beta v1.0.3" FontSize="11" FontWeight="SemiBold" Foreground="#34D399"/>
+            </Border>
+          </StackPanel>
+          <TextBlock x:Name="TxtStatusSummary" Text="Wyszukiwanie serwerów w sieci LAN..." FontSize="12" Foreground="#94A3B8"/>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Border x:Name="BadgeUsbip" Background="#334155" CornerRadius="8" Padding="10,6">
+            <TextBlock x:Name="TxtUsbipStatus" Text="usbip: sprawdzanie..." FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+          </Border>
+          <Border x:Name="BadgeVhci" Background="#334155" CornerRadius="8" Padding="10,6">
+            <TextBlock x:Name="TxtVhciStatus" Text="vhci-hcd: sprawdzanie..." FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+          </Border>
+          <Button x:Name="BtnSetupDriver" Content="⚙️ Konfiguruj USB/IP" Click="OnSetupDriverClick"
+                  Background="#2563EB" Foreground="White" FontWeight="SemiBold" CornerRadius="8" Padding="12,7"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- MANUAL SERVER & LAN SCANNER BAR -->
+    <Border Grid.Row="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,10">
+      <Grid ColumnDefinitions="Auto,220,Auto,Auto,*,Auto">
+        <TextBlock Text="Serwer IP:" VerticalAlignment="Center" Foreground="#CBD5E1" FontWeight="SemiBold" FontSize="13" Margin="0,0,8,0"/>
+        <TextBox x:Name="TxtServerIp" Grid.Column="1" Watermark="np. 192.168.1.50" Background="#0F172A" Foreground="#F8FAFC" BorderBrush="#475569" CornerRadius="8" Margin="0,0,8,0"/>
+        <Button Grid.Column="2" Content="➕ Dodaj" Click="OnAddServerClick" Background="#334155" Foreground="White" CornerRadius="8" Padding="12,7" Margin="0,0,8,0"/>
+        <Button Grid.Column="3" Content="🗑️ Usuń" Click="OnRemoveServerClick" Background="#334155" Foreground="#FCA5A5" CornerRadius="8" Padding="12,7" Margin="0,0,8,0"/>
+        <TextBlock x:Name="TxtServerCount" Grid.Column="4" Text="Wykryte serwery: 0" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#94A3B8" FontSize="12" Margin="0,0,10,0"/>
+        <Button x:Name="BtnScanLan" Grid.Column="5" Content="🔍 Skanuj sieć LAN" Click="OnScanLanClick"
+                Background="#4F46E5" Foreground="White" FontWeight="SemiBold" CornerRadius="8" Padding="14,7"/>
+      </Grid>
+    </Border>
+
+    <!-- DEVICES LIST -->
+    <Border Grid.Row="2" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,10">
+      <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="80,*,150,150,180" Margin="12,4,12,8">
+          <TextBlock Grid.Column="0" Text="BUS ID" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+          <TextBlock Grid.Column="1" Text="URZĄDZENIE USB" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+          <TextBlock Grid.Column="2" Text="SERWER" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+          <TextBlock Grid.Column="3" Text="VID:PID" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+          <TextBlock Grid.Column="4" Text="STATUS" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+        </Grid>
+
+        <ListBox x:Name="LvDevices" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                 DoubleTapped="OnDeviceDoubleTapped">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:DeviceRowViewModel">
+              <Border Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10,9" Margin="0,2">
+                <Grid ColumnDefinitions="80,*,150,150,180">
+                  <TextBlock Grid.Column="0" Text="{Binding BusId}" FontFamily="Monospace" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Icon}" FontSize="16" VerticalAlignment="Center"/>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Description}" FontWeight="SemiBold" Foreground="#F8FAFC" FontSize="13"/>
+                      <TextBlock Text="{Binding AutoBadge}" IsVisible="{Binding IsAutoConnect}" FontSize="11" Foreground="#A5B4FC" FontWeight="SemiBold"/>
+                    </StackPanel>
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{Binding ServerDisplay}" Foreground="#CBD5E1" FontSize="12" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="3" Text="{Binding VidPid}" FontFamily="Monospace" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center"/>
+                  <Border Grid.Column="4" Background="{Binding StatusBg}" CornerRadius="6" Padding="8,4" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusFg}" FontWeight="Bold" FontSize="11"/>
+                  </Border>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+    </Border>
+
+    <!-- ACTION BUTTONS BAR -->
+    <Border Grid.Row="3" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,10">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+        <Button Grid.Column="0" Content="🚀 Podłącz (Attach)" Click="OnAttachClick"
+                Background="#10B981" Foreground="#052E16" FontWeight="Bold" CornerRadius="8" Padding="16,9" Margin="0,0,10,0"/>
+        <Button Grid.Column="1" Content="🔌 Odłącz (Detach)" Click="OnDetachClick"
+                Background="#EF4444" Foreground="White" FontWeight="Bold" CornerRadius="8" Padding="14,9" Margin="0,0,10,0"/>
+        <Button Grid.Column="2" Content="⭐ Auto-łącz" Click="OnToggleAutoClick"
+                Background="#4F46E5" Foreground="White" FontWeight="SemiBold" CornerRadius="8" Padding="14,9"/>
+        <Button Grid.Column="4" Content="🔄 Odśwież" Click="OnRefreshClick"
+                Background="#334155" Foreground="White" CornerRadius="8" Padding="12,9" Margin="0,0,10,0"/>
+        <Button Grid.Column="5" Content="📋 Logi" Click="OnToggleLogsClick"
+                Background="#334155" Foreground="#CBD5E1" CornerRadius="8" Padding="12,9"/>
+      </Grid>
+    </Border>
+
+    <!-- COLLAPSIBLE LOG DRAWER -->
+    <Border x:Name="LogPanel" Grid.Row="4" IsVisible="False" Background="#020617" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="10" Height="130">
+      <ScrollViewer x:Name="LogScroll">
+        <TextBlock x:Name="TxtLogs" FontFamily="Monospace" FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap"/>
+      </ScrollViewer>
+    </Border>
+
+  </Grid>
+</Window>

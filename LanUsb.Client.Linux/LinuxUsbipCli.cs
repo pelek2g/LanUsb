@@ -172,16 +172,57 @@ public static class LinuxUsbipCli
         return (true, null, devices);
     }
 
+    public static async Task<CommandResult> SetupUsbIpGuiAsync(CancellationToken ct = default)
+    {
+        if (FindUsbipPath() == null)
+        {
+            const string script =
+                "if command -v apt-get >/dev/null 2>&1; then " +
+                "apt-get update && (apt-get install -y linux-tools-$(uname -r) linux-tools-common linux-tools-generic hwdata || apt-get install -y usbip hwdata); " +
+                "elif command -v dnf >/dev/null 2>&1; then dnf install -y usbip || dnf install -y usbip-utils; " +
+                "elif command -v pacman >/dev/null 2>&1; then pacman -Sy --noconfirm usbip; " +
+                "fi; modprobe vhci-hcd";
+
+            return await RunPrivilegedAsync("/bin/sh", $"-c \"{script}\"", 120000, ct).ConfigureAwait(false);
+        }
+
+        return await EnsureVhciLoadedAsync(ct).ConfigureAwait(false);
+    }
+
     private static async Task<CommandResult> RunPrivilegedAsync(
         string fileName,
         string arguments,
         int timeoutMs,
         CancellationToken ct)
     {
-        var res = Environment.IsPrivilegedProcess
-            ? await ProcessRunner.RunAsync(fileName, arguments, timeoutMs, ct).ConfigureAwait(false)
-            : await ProcessRunner.RunAsync("sudo", $"-n {fileName} {arguments}", timeoutMs, ct).ConfigureAwait(false);
+        if (Environment.IsPrivilegedProcess)
+        {
+            var rootRes = await ProcessRunner.RunAsync(fileName, arguments, timeoutMs, ct).ConfigureAwait(false);
+            return await RetryLinuxToolsFallbackIfNeededAsync(rootRes, fileName, arguments, timeoutMs, ct).ConfigureAwait(false);
+        }
 
+        // Try passwordless sudo first; if it requires a password, use graphical pkexec prompt
+        var sudoRes = await ProcessRunner.RunAsync("sudo", $"-n {fileName} {arguments}", timeoutMs, ct).ConfigureAwait(false);
+        if (sudoRes.Success)
+            return sudoRes;
+
+        var pkexec = ProcessRunner.FindExecutable("pkexec", "/usr/bin/pkexec");
+        if (pkexec != null && (sudoRes.CombinedOutput.Contains("password", StringComparison.OrdinalIgnoreCase) || sudoRes.ExitCode == 1))
+        {
+            var pkRes = await ProcessRunner.RunAsync(pkexec, $"{fileName} {arguments}", Math.Max(timeoutMs, 60000), ct).ConfigureAwait(false);
+            return await RetryLinuxToolsFallbackIfNeededAsync(pkRes, fileName, arguments, timeoutMs, ct).ConfigureAwait(false);
+        }
+
+        return await RetryLinuxToolsFallbackIfNeededAsync(sudoRes, fileName, arguments, timeoutMs, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<CommandResult> RetryLinuxToolsFallbackIfNeededAsync(
+        CommandResult res,
+        string fileName,
+        string arguments,
+        int timeoutMs,
+        CancellationToken ct)
+    {
         // Ubuntu / Linux Mint wrapper (/usr/bin/usbip) can fail if exact kernel version is missing in /usr/lib/linux-tools
         if (!res.Success &&
             res.CombinedOutput.Contains("not found for kernel", StringComparison.OrdinalIgnoreCase))
@@ -189,9 +230,12 @@ public static class LinuxUsbipCli
             var fallback = FindLinuxToolsFallbackUsbip();
             if (fallback != null && !string.Equals(fallback, fileName, StringComparison.Ordinal))
             {
-                return Environment.IsPrivilegedProcess
-                    ? await ProcessRunner.RunAsync(fallback, arguments, timeoutMs, ct).ConfigureAwait(false)
-                    : await ProcessRunner.RunAsync("sudo", $"-n {fallback} {arguments}", timeoutMs, ct).ConfigureAwait(false);
+                if (Environment.IsPrivilegedProcess)
+                    return await ProcessRunner.RunAsync(fallback, arguments, timeoutMs, ct).ConfigureAwait(false);
+
+                var pkexec = ProcessRunner.FindExecutable("pkexec", "/usr/bin/pkexec");
+                if (pkexec != null)
+                    return await ProcessRunner.RunAsync(pkexec, $"{fallback} {arguments}", Math.Max(timeoutMs, 60000), ct).ConfigureAwait(false);
             }
         }
 
