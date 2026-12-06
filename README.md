@@ -86,6 +86,29 @@ Uruchom plik `Otworz-Porty-Firewall.bat` (automatycznie doda reguły w Zaporze W
 
 ---
 
+## 🔒 FAQ: Jak zabezpieczyć się przed włamaniem przez udostępniane porty?
+
+Protokół USB/IP (TCP `3240`) oraz zdalne sterowanie (TCP `32401`, UDP `32400`) są przeznaczone wyłącznie do zaufanej sieci lokalnej (LAN) i nie posiadają wbudowanego hasła ani szyfrowania. Aby zachować pełne bezpieczeństwo:
+
+- **Nigdy nie przekierowuj portów na routerze (Port Forwarding):** nie wystawiaj portów `3240`, `32400` ani `32401` publicznie do Internetu.
+- **Ogranicz Zaporę Windows do konkretnego IP i sieci Prywatnej:** w *Zaporze Windows Defender z zabezpieczeniami zaawansowanymi* (Reguły przychodzące) ustaw dla reguł LanUsb profil wyłącznie na **Prywatny**, a w zakładce **Zakres → Zdalne adresy IP** wpisz lokalny adres IP swojego drugiego komputera `(TWOJE_IP_KLIENTA)` (np. `192.168.x.x`) zamiast „Dowolny adres IP”.
+- **Zabezpiecz zaporę na Linuxie (UFW):** na Linux Mint / Ubuntu włącz zaporę (`sudo ufw enable`) z domyślnym blokowaniem ruchu przychodzącego (`sudo ufw default deny incoming`), a jeśli kiedykolwiek udostępniasz porty po stronie Linuxa (np. `usbipd`), zezwól na ruch wyłącznie z konkretnego IP w sieci lokalnej (zastąp `(TWOJE_IP_KLIENTA)` swoim adresem bez nawiasów):
+  ```bash
+  sudo ufw allow from (TWOJE_IP_KLIENTA) to any port 3240,32401 proto tcp
+  sudo ufw allow from (TWOJE_IP_KLIENTA) to any port 32400 proto udp
+  ```
+- **Do łączenia spoza domu użyj VPN:** zamiast otwierać porty na świat, zainstaluj np. **Tailscale**, **WireGuard** lub **ZeroTier** i łącz się przez bezpieczny, szyfrowany tunel VPN.
+- **Udostępniaj tylko potrzebne urządzenia:** klikaj *Udostępnij (Bind)* tylko przy urządzeniach, z których aktualnie korzystasz, i odłączaj je po zakończeniu pracy.
+
+### 🔍 Jak znaleźć lokalny adres IP swojego komputera (Windows i Linux)?
+
+- **Windows (Wiersz polecenia):** naciśnij `Win + R`, wpisz `cmd` i zatwierdź Enterem. Wpisz `ipconfig` i odszukaj aktywną kartę sieciową (Wi-Fi lub Ethernet) — Twój lokalny adres to wartość przy polu **Adres IPv4** (zwykle `192.168.x.x`). Możesz go też podejrzeć bezpośrednio na górnym pasku w oknie programu **LanUsb.Server**.
+- **Windows (Ustawienia graficzne):** otwórz *Ustawienia → Sieć i internet*, wejdź we *Właściwości* aktywnego połączenia i sprawdź sekcję **Adres IPv4**.
+- **Linux (Terminal):** wpisz `hostname -I` (zwykle pierwszy adres to lokalne IP, np. `192.168.x.x` lub `10.x.x.x`) albo `ip -4 addr show` (ignoruj adres `127.0.0.1` — to adres lokalny samego systemu).
+- **Linux (Pulpit graficzny):** kliknij ikonę sieci na pasku zadań i wybierz *Informacje o połączeniu* lub *Ustawienia sieciowe → szczegóły* — adres znajdziesz w polu **Adres IPv4**.
+
+---
+
 ## ☕ Wesprzyj Autora (Dotacja)
 
 Aplikacja LanUsb jest i zawsze będzie w 100% darmowa. Jeśli program ułatwił Ci streamowanie lub zaoszczędził wydatek na komercyjne licencje, możesz dobrowolnie wesprzeć autora:
