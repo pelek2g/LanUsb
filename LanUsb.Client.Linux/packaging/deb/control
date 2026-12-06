@@ -1,5 +1,5 @@
 Package: lanusb-client
-Version: 1.0.3-beta1
+Version: 1.1.0-beta1
 Section: net
 Priority: optional
 Architecture: amd64

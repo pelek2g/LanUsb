@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>lanusb-client</AssemblyName>
     <RootNamespace>LanUsb.Client.Linux</RootNamespace>
-    <Version>1.0.3</Version>
+    <Version>1.1.0</Version>
     <Authors>pelek2g</Authors>
     <Description>LanUsb Linux Client GUI - darmowy klient USB-over-LAN (USB/IP)</Description>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>

@@ -4,7 +4,7 @@ set -euo pipefail
 # Skrypt budujący paczkę .deb bezpośrednio na systemie Linux (np. Linux Mint / Ubuntu / Debian)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
-OUT_DEB="${ROOT_DIR}/release_assets/lanusb-client_1.0.2-beta_amd64.deb"
+OUT_DEB="${ROOT_DIR}/release_assets/lanusb-client_1.1.0-beta_amd64.deb"
 
 dotnet publish "${ROOT_DIR}/LanUsb.Client.Linux/LanUsb.Client.Linux.csproj" \
   -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true \
